@@ -1,0 +1,57 @@
+name: Build MPTCP Proxy
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Install build dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential g++ make
+    
+    - name: Display build environment
+      run: |
+        echo "=== Build Environment ==="
+        g++ --version
+        make --version
+        echo "========================"
+    
+    - name: Build MPTCP Proxy
+      run: |
+        make clean
+        make
+    
+    - name: Create build info
+      run: |
+        mkdir -p dist
+        cp mptcp_proxy dist/
+        echo "Build Date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')" > dist/BUILD_INFO.txt
+        echo "Commit: ${{ github.sha }}" >> dist/BUILD_INFO.txt
+        echo "Branch: ${{ github.ref_name }}" >> dist/BUILD_INFO.txt
+        echo "Runner OS: ${{ runner.os }}" >> dist/BUILD_INFO.txt
+        echo "Runner Arch: ${{ runner.arch }}" >> dist/BUILD_INFO.txt
+        echo "" >> dist/BUILD_INFO.txt
+        echo "Binary Info:" >> dist/BUILD_INFO.txt
+        file dist/mptcp_proxy >> dist/BUILD_INFO.txt
+        echo "" >> dist/BUILD_INFO.txt
+        echo "Size: $(ls -lh dist/mptcp_proxy | awk '{print $5}')" >> dist/BUILD_INFO.txt
+
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: mptcp-proxy-linux-x64
+        path: |
+          dist/mptcp_proxy
+          dist/BUILD_INFO.txt
+        retention-days: 90
+        if-no-files-found: error

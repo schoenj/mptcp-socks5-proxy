@@ -1,0 +1,8 @@
+.idea
+*.d
+*.o
+*.obj
+*.so
+*.a
+*.out
+cmake-build-debug
