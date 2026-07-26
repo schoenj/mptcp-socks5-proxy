@@ -10,7 +10,11 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(
     relay_tests
+    address_resolver_test.cpp
     common_test.cpp
+    connection_error_test.cpp
+    connector_integration_test.cpp
+    connector_test.cpp
     relay_test.cpp
     socket_test.cpp
     socket_io_test.cpp

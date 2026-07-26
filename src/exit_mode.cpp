@@ -1,15 +1,12 @@
 #include "exit_mode.h"
 
 #include "common.h"
+#include "connection.h"
 #include "socket.h"
 #include "socks5.h"
 
-#include <cstring>
-#include <errno.h>
 #include <iostream>
-#include <netdb.h>
-#include <sys/socket.h>
-#include <unistd.h>
+#include <utility>
 
 void handle_exit_client(int client_fd)
 {
@@ -29,34 +26,15 @@ void handle_exit_client(int client_fd)
 
     std::cout << "SOCKS5 request: " << request.host << ":" << request.port << std::endl;
 
-    struct addrinfo hints, *result;
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = SOCK_STREAM;
-
-    std::string target_port_str = std::to_string(request.port);
-    if (getaddrinfo(request.host.c_str(), target_port_str.c_str(), &hints, &result) != 0) {
-        std::cerr << "Failed to resolve target: " << request.host << std::endl;
-        send_socks5_failure(client.get(), SOCKS5_REP_HOST_UNREACHABLE);
+    ConnectResult connected = connect_to({request.host, request.port}, Transport::tcp);
+    if (!connected) {
+        std::cerr << "Failed to connect to target " << request.host << ":" << request.port << ": "
+                  << connection_error_name(connected.error) << std::endl;
+        send_socks5_failure(client.get(), socks5_reply_for(connected.error));
         return;
     }
 
-    Socket target(create_tcp_socket(result->ai_family));
-    if (!target) {
-        std::cerr << "Failed to create TCP socket" << std::endl;
-        send_socks5_failure(client.get(), SOCKS5_REP_FAILURE);
-        freeaddrinfo(result);
-        return;
-    }
-
-    if (connect(target.get(), result->ai_addr, result->ai_addrlen) < 0) {
-        std::cerr << "Failed to connect to target: " << strerror(errno) << std::endl;
-        send_socks5_failure(client.get(), SOCKS5_REP_CONNECTION_REFUSED);
-        freeaddrinfo(result);
-        return;
-    }
-
-    freeaddrinfo(result);
+    Socket target = std::move(connected.socket);
     std::cout << "Connected to target via TCP: " << request.host << ":" << request.port
               << std::endl;
     send_socks5_success(client.get());

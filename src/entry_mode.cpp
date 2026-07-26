@@ -1,15 +1,13 @@
 #include "entry_mode.h"
 
 #include "common.h"
+#include "connection.h"
 #include "socket.h"
 #include "socks5.h"
 #include "socks5_client.h"
 
-#include <cstring>
-#include <errno.h>
 #include <iostream>
-#include <netdb.h>
-#include <sys/socket.h>
+#include <utility>
 
 void handle_entry_client(int client_fd, const std::string& remote_host, int remote_port)
 {
@@ -29,34 +27,15 @@ void handle_entry_client(int client_fd, const std::string& remote_host, int remo
 
     std::cout << "SOCKS5 request: " << request.host << ":" << request.port << std::endl;
 
-    struct addrinfo hints, *result;
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = SOCK_STREAM;
-
-    std::string remote_port_str = std::to_string(remote_port);
-    if (getaddrinfo(remote_host.c_str(), remote_port_str.c_str(), &hints, &result) != 0) {
-        std::cerr << "Failed to resolve remote host: " << remote_host << std::endl;
-        send_socks5_failure(client.get(), SOCKS5_REP_HOST_UNREACHABLE);
+    ConnectResult connected = connect_to({remote_host, remote_port}, Transport::mptcp);
+    if (!connected) {
+        std::cerr << "Failed to connect to remote " << remote_host << ":" << remote_port << ": "
+                  << connection_error_name(connected.error) << std::endl;
+        send_socks5_failure(client.get(), socks5_reply_for(connected.error));
         return;
     }
 
-    Socket remote(create_mptcp_socket(result->ai_family));
-    if (!remote) {
-        std::cerr << "Failed to create MPTCP socket" << std::endl;
-        send_socks5_failure(client.get(), SOCKS5_REP_FAILURE);
-        freeaddrinfo(result);
-        return;
-    }
-
-    if (connect(remote.get(), result->ai_addr, result->ai_addrlen) < 0) {
-        std::cerr << "Failed to connect to remote: " << strerror(errno) << std::endl;
-        send_socks5_failure(client.get(), SOCKS5_REP_CONNECTION_REFUSED);
-        freeaddrinfo(result);
-        return;
-    }
-
-    freeaddrinfo(result);
+    Socket remote = std::move(connected.socket);
 
     std::cout << "Connected to remote via MPTCP: " << remote_host << ":" << remote_port
               << std::endl;

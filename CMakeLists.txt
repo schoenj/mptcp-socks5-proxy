@@ -50,6 +50,7 @@ find_package(Threads REQUIRED)
 
 add_library(relay_core
     src/common.cpp
+    src/connection.cpp
     src/entry_mode.cpp
     src/exit_mode.cpp
     src/socket.cpp
