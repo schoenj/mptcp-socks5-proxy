@@ -6,3 +6,6 @@
 *.a
 *.out
 cmake-build-debug
+/mptcp_proxy
+build/
+dist/

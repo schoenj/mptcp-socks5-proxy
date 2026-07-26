@@ -1,0 +1,9 @@
+Package: mptcp-socks5-relay
+Version: @VERSION@
+Section: net
+Priority: optional
+Architecture: @ARCH@
+Maintainer: mptcp-socks5-relay contributors
+Depends: libc6, libgcc-s1, libstdc++6, systemd
+Description: SOCKS5 relay using Multipath TCP
+ Relays SOCKS5 traffic between an entry and exit host using MPTCP.

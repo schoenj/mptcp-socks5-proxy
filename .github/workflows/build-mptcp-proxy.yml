@@ -26,15 +26,14 @@ jobs:
         make --version
         echo "========================"
     
-    - name: Build MPTCP Proxy
+    - name: Build amd64 Debian package
       run: |
-        make clean
-        make
+        chmod +x packaging/build-deb.sh packaging/mptcp-socks5-relay-start
+        make deb
     
     - name: Create build info
       run: |
         mkdir -p dist
-        cp mptcp_proxy dist/
         echo "Build Date: $(date -u '+%Y-%m-%d %H:%M:%S UTC')" > dist/BUILD_INFO.txt
         echo "Commit: ${{ github.sha }}" >> dist/BUILD_INFO.txt
         echo "Branch: ${{ github.ref_name }}" >> dist/BUILD_INFO.txt
@@ -42,16 +41,16 @@ jobs:
         echo "Runner Arch: ${{ runner.arch }}" >> dist/BUILD_INFO.txt
         echo "" >> dist/BUILD_INFO.txt
         echo "Binary Info:" >> dist/BUILD_INFO.txt
-        file dist/mptcp_proxy >> dist/BUILD_INFO.txt
+        file dist/*.deb >> dist/BUILD_INFO.txt
         echo "" >> dist/BUILD_INFO.txt
-        echo "Size: $(ls -lh dist/mptcp_proxy | awk '{print $5}')" >> dist/BUILD_INFO.txt
+        du -h dist/*.deb >> dist/BUILD_INFO.txt
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
-        name: mptcp-proxy-linux-x64
+        name: mptcp-socks5-relay-linux-x64-deb
         path: |
-          dist/mptcp_proxy
+          dist/*.deb
           dist/BUILD_INFO.txt
         retention-days: 90
         if-no-files-found: error

@@ -1,0 +1,21 @@
+[Unit]
+Description=MPTCP SOCKS5 relay (%i)
+Documentation=https://github.com/johannesthoma/mptcp-socks5-relay
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/mptcp-socks5-relay/%i.conf
+ExecStart=/usr/lib/mptcp-socks5-relay/start
+Restart=on-failure
+RestartPreventExitStatus=78
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

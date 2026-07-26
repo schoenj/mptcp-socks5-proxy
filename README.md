@@ -68,3 +68,50 @@ Internet (via TCP)
 
 Since i not only want to use mptcp for outgoing connections, but also for incoming connections,
 my plan is to try to setup two nginx servers (dockerized) in combination with redsocks.
+
+## Debian package and systemd services
+
+The GitHub Actions workflow builds an amd64 `.deb`. On a Debian/Ubuntu build
+host it can also be created locally:
+
+```sh
+make deb
+sudo apt install ./dist/mptcp-socks5-relay_*.deb
+```
+
+The package version is generated automatically. `versions.txt` contains the
+version prefix (for example `1.0.`), and the number of commits since its most
+recent change is appended. Changing and committing the prefix produces
+`1.0.0`; subsequent commits produce `1.0.1`, `1.0.2`, and so on.
+
+The package uses a systemd template service, so any number of independent relay
+processes can run on one host. Installation enables
+`mptcp-socks5-relay@default.service`. Its first start intentionally fails until
+`/etc/mptcp-socks5-relay/default.conf` is configured.
+
+For a bidirectional setup, create one configuration per direction:
+
+```sh
+sudo systemctl disable --now mptcp-socks5-relay@default.service
+
+sudo cp /usr/share/doc/mptcp-socks5-relay/examples/entry.conf \
+  /etc/mptcp-socks5-relay/home-to-dc.conf
+sudo cp /usr/share/doc/mptcp-socks5-relay/examples/exit.conf \
+  /etc/mptcp-socks5-relay/dc-to-home.conf
+
+sudo systemctl enable --now mptcp-socks5-relay@home-to-dc.service
+sudo systemctl enable --now mptcp-socks5-relay@dc-to-home.service
+```
+
+Each instance name maps directly to its configuration file:
+`mptcp-socks5-relay@NAME.service` loads
+`/etc/mptcp-socks5-relay/NAME.conf`. Each local listener must use a different
+port.
+
+After changing a configuration:
+
+```sh
+sudo systemctl restart mptcp-socks5-relay@home-to-dc
+sudo systemctl status mptcp-socks5-relay@home-to-dc
+journalctl -u mptcp-socks5-relay@home-to-dc
+```

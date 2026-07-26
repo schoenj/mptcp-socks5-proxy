@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ] && command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload || true
+
+    if [ -z "${2:-}" ]; then
+        systemctl enable mptcp-socks5-relay@default.service || true
+
+        # The first start is expected to fail until default.conf is configured.
+        # Do not leave the Debian package itself in an unconfigured state.
+        systemctl start mptcp-socks5-relay@default.service || true
+    else
+        systemctl try-restart 'mptcp-socks5-relay@*.service' || true
+    fi
+fi
+
+exit 0

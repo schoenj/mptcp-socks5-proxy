@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+
+fail()
+{
+    echo "mptcp-socks5-relay: $*" >&2
+    echo "Configure the instance file in /etc/mptcp-socks5-relay/ and restart it." >&2
+    # EX_CONFIG lets systemd distinguish configuration errors from crashes.
+    exit 78
+}
+
+is_port()
+{
+    case "$1" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
+}
+
+MODE="${MODE:-}"
+LOCAL_PORT="${LOCAL_PORT:-}"
+REMOTE_HOST="${REMOTE_HOST:-}"
+REMOTE_PORT="${REMOTE_PORT:-}"
+
+case "$MODE" in
+    entry)
+        is_port "$LOCAL_PORT" || fail "LOCAL_PORT must be a number from 1 to 65535."
+        [ -n "$REMOTE_HOST" ] || fail "REMOTE_HOST is required in entry mode."
+        is_port "$REMOTE_PORT" || fail "REMOTE_PORT must be a number from 1 to 65535 in entry mode."
+        exec /usr/bin/mptcp_proxy entry "$LOCAL_PORT" "$REMOTE_HOST" "$REMOTE_PORT"
+        ;;
+    exit)
+        is_port "$LOCAL_PORT" || fail "LOCAL_PORT must be a number from 1 to 65535."
+        exec /usr/bin/mptcp_proxy exit "$LOCAL_PORT"
+        ;;
+    *)
+        fail "MODE must be set to entry or exit."
+        ;;
+esac
