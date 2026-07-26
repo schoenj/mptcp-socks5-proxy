@@ -1,4 +1,5 @@
 #include "common.h"
+#include "socket_io.h"
 #include <iostream>
 #include <cstring>
 #include <unistd.h>
@@ -87,16 +88,10 @@ void relay_data(int client_fd, int remote_fd) {
                 break;
             }
             
-            ssize_t sent = 0;
-            while (sent < n) {
-                ssize_t s = send(remote_fd, buffer + sent, n - sent, 0);
-                if (s <= 0) {
-                    if (s < 0) {
-                        std::cerr << "Error sending to remote: " << strerror(errno) << std::endl;
-                    }
-                    return;
-                }
-                sent += s;
+            if (!send_all(remote_fd, buffer, static_cast<std::size_t>(n))) {
+                std::cerr << "Error sending to remote: "
+                          << strerror(errno) << std::endl;
+                return;
             }
         }
 
@@ -110,16 +105,10 @@ void relay_data(int client_fd, int remote_fd) {
                 break;
             }
             
-            ssize_t sent = 0;
-            while (sent < n) {
-                ssize_t s = send(client_fd, buffer + sent, n - sent, 0);
-                if (s <= 0) {
-                    if (s < 0) {
-                        std::cerr << "Error sending to client: " << strerror(errno) << std::endl;
-                    }
-                    return;
-                }
-                sent += s;
+            if (!send_all(client_fd, buffer, static_cast<std::size_t>(n))) {
+                std::cerr << "Error sending to client: "
+                          << strerror(errno) << std::endl;
+                return;
             }
         }
     }

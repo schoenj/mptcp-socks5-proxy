@@ -1,6 +1,7 @@
 #include "common.h"
 #include "entry_mode.h"
 #include "exit_mode.h"
+#include "socket.h"
 #include <iostream>
 #include <cstdlib>
 #include <cstring>
@@ -65,16 +66,16 @@ int main(int argc, char* argv[]) {
     // We use AF_INET6 with IPV6_V6ONLY=0 to accept both IPv4 and IPv6 connections
     // on a single socket. This binds to [::]:port which also accepts IPv4 connections
     // mapped as ::ffff:x.x.x.x
-    int listen_fd;
+    Socket listener;
     if (mode == "entry") {
         // Entry mode: TCP listener
-        listen_fd = create_tcp_socket(AF_INET6);
+        listener.reset(create_tcp_socket(AF_INET6));
     } else {
         // Exit mode: MPTCP listener
-        listen_fd = create_mptcp_socket(AF_INET6);
+        listener.reset(create_mptcp_socket(AF_INET6));
     }
     
-    if (listen_fd < 0) {
+    if (!listener) {
         std::cerr << "Failed to create listening socket" << std::endl;
         return 1;
     }
@@ -82,7 +83,7 @@ int main(int argc, char* argv[]) {
     // Disable IPV6_V6ONLY to enable dual-stack mode
     // This allows the socket to accept both IPv4 and IPv6 connections
     int no = 0;
-    if (setsockopt(listen_fd, IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no)) < 0) {
+    if (setsockopt(listener.get(), IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no)) < 0) {
         perror("Warning: Failed to disable IPV6_V6ONLY (dual-stack mode may not work)");
         // Continue anyway - some systems may not support this option
     }
@@ -94,15 +95,13 @@ int main(int argc, char* argv[]) {
     addr.sin6_port = htons(local_port);
     addr.sin6_addr = in6addr_any;  // :: (any IPv6 address)
     
-    if (bind(listen_fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
+    if (bind(listener.get(), (struct sockaddr*)&addr, sizeof(addr)) < 0) {
         perror("Failed to bind");
-        close(listen_fd);
         return 1;
     }
 
-    if (listen(listen_fd, 10) < 0) {
+    if (listen(listener.get(), 10) < 0) {
         perror("Failed to listen");
-        close(listen_fd);
         return 1;
     }
     
@@ -111,13 +110,14 @@ int main(int argc, char* argv[]) {
     while (running) {
         fd_set read_fds;
         FD_ZERO(&read_fds);
-        FD_SET(listen_fd, &read_fds);
+        FD_SET(listener.get(), &read_fds);
         
         struct timeval timeout;
         timeout.tv_sec = 1;
         timeout.tv_usec = 0;
         
-        int activity = select(listen_fd + 1, &read_fds, NULL, NULL, &timeout);
+        int activity =
+            select(listener.get() + 1, &read_fds, NULL, NULL, &timeout);
         
         if (activity < 0) {
             if (errno == EINTR) continue;
@@ -129,7 +129,8 @@ int main(int argc, char* argv[]) {
         
         struct sockaddr_in6 client_addr;
         socklen_t client_len = sizeof(client_addr);
-        int client_fd = accept(listen_fd, (struct sockaddr*)&client_addr, &client_len);
+        int client_fd =
+            accept(listener.get(), (struct sockaddr*)&client_addr, &client_len);
         
         if (client_fd < 0) {
             if (errno == EINTR) continue;
@@ -151,7 +152,6 @@ int main(int argc, char* argv[]) {
         client_thread.detach();
     }
     
-    close(listen_fd);
     std::cout << "Server shutdown complete" << std::endl;
     
     return 0;

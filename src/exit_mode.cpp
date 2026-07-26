@@ -1,5 +1,6 @@
 #include "exit_mode.h"
 #include "common.h"
+#include "socket.h"
 #include "socks5.h"
 #include <iostream>
 #include <cstring>
@@ -9,61 +10,56 @@
 #include <errno.h>
 
 void handle_exit_client(int client_fd) {
+    Socket client(client_fd);
     std::cout << "Exit mode: Handling MPTCP client connection" << std::endl;
 
-    if (!handle_socks5_auth(client_fd)) {
+    if (!handle_socks5_auth(client.get())) {
         std::cerr << "SOCKS5 authentication failed" << std::endl;
-        close(client_fd);
         return;
     }
 
-    std::string target_host;
-    int target_port;
-    if (!handle_socks5_connect(client_fd, target_host, target_port)) {
+    Socks5Request request;
+    if (!handle_socks5_connect(client.get(), request)) {
         std::cerr << "SOCKS5 connection request failed" << std::endl;
-        close(client_fd);
         return;
     }
     
-    std::cout << "SOCKS5 request: " << target_host << ":" << target_port << std::endl;
+    std::cout << "SOCKS5 request: " << request.host << ":"
+              << request.port << std::endl;
 
     struct addrinfo hints, *result;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
     
-    std::string target_port_str = std::to_string(target_port);
-    if (getaddrinfo(target_host.c_str(), target_port_str.c_str(), &hints, &result) != 0) {
-        std::cerr << "Failed to resolve target: " << target_host << std::endl;
-        send_socks5_failure(client_fd, SOCKS5_REP_HOST_UNREACHABLE);
-        close(client_fd);
+    std::string target_port_str = std::to_string(request.port);
+    if (getaddrinfo(request.host.c_str(), target_port_str.c_str(), &hints, &result) != 0) {
+        std::cerr << "Failed to resolve target: " << request.host << std::endl;
+        send_socks5_failure(client.get(), SOCKS5_REP_HOST_UNREACHABLE);
         return;
     }
 
-    int target_fd = create_tcp_socket(result->ai_family);
-    if (target_fd < 0) {
+    Socket target(create_tcp_socket(result->ai_family));
+    if (!target) {
         std::cerr << "Failed to create TCP socket" << std::endl;
-        send_socks5_failure(client_fd, SOCKS5_REP_FAILURE);
+        send_socks5_failure(client.get(), SOCKS5_REP_FAILURE);
         freeaddrinfo(result);
-        close(client_fd);
         return;
     }
 
-    if (connect(target_fd, result->ai_addr, result->ai_addrlen) < 0) {
+    if (connect(target.get(), result->ai_addr, result->ai_addrlen) < 0) {
         std::cerr << "Failed to connect to target: " << strerror(errno) << std::endl;
-        send_socks5_failure(client_fd, SOCKS5_REP_CONNECTION_REFUSED);
-        close(target_fd);
+        send_socks5_failure(client.get(), SOCKS5_REP_CONNECTION_REFUSED);
         freeaddrinfo(result);
-        close(client_fd);
         return;
     }
     
     freeaddrinfo(result);
-    std::cout << "Connected to target via TCP: " << target_host << ":" << target_port << std::endl;
-    send_socks5_success(client_fd);
-    std::cout << "Tunnel established: Entry <-MPTCP-> Exit <-TCP-> " << target_host << ":" << target_port << std::endl;
-    relay_data(client_fd, target_fd);
-    close(target_fd);
-    close(client_fd);
+    std::cout << "Connected to target via TCP: " << request.host << ":"
+              << request.port << std::endl;
+    send_socks5_success(client.get());
+    std::cout << "Tunnel established: Entry <-MPTCP-> Exit <-TCP-> "
+              << request.host << ":" << request.port << std::endl;
+    relay_data(client.get(), target.get());
     std::cout << "Connection closed" << std::endl;
 }
