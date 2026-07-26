@@ -1,50 +1,37 @@
-# Makefile for MPTCP SOCKS5 Proxy
+# Convenience wrapper around CMake.
 
-CXX = g++
-CXXFLAGS = -std=c++11 -Wall -O2 -pthread
-TARGET = mptcp_proxy
+BUILD_DIR ?= build/release
 
-# Source files
-SOURCES = main.cpp common.cpp socks5.cpp entry_mode.cpp exit_mode.cpp
-HEADERS = common.h socks5.h entry_mode.h exit_mode.h
+.PHONY: all clean test install deb help
 
-# Object files
-OBJECTS = $(SOURCES:.cpp=.o)
-
-.PHONY: all clean install deb help
-
-all: $(TARGET)
-
-$(TARGET): $(OBJECTS)
-	$(CXX) $(CXXFLAGS) -o $(TARGET) $(OBJECTS)
-
-# Compile each .cpp file to a .o file
-%.o: %.cpp $(HEADERS)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+all:
+	cmake -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+	cmake --build $(BUILD_DIR) --parallel
 
 clean:
-	rm -f $(TARGET) $(OBJECTS)
+	cmake -E remove_directory build
 
-install: $(TARGET)
-	install -m 755 $(TARGET) /usr/local/bin/
+test:
+	cmake -S . -B build/test -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+	cmake --build build/test --parallel
+	ctest --test-dir build/test --output-on-failure
+
+install: all
+	install -m 755 $(BUILD_DIR)/mptcp_proxy /usr/local/bin/
 
 deb:
 	sh ./packaging/build-deb.sh
 
 help:
-	@echo "MPTCP SOCKS5 Proxy Build System"
+	@echo "MPTCP SOCKS5 Relay Build System"
 	@echo ""
 	@echo "Targets:"
-	@echo "  all      - Build the proxy (default)"
-	@echo "  clean    - Remove built files"
+	@echo "  all      - Build the release binary (default)"
+	@echo "  clean    - Remove the build directory"
+	@echo "  test     - Build and run all tests"
 	@echo "  install  - Install to /usr/local/bin (requires sudo)"
 	@echo "  deb      - Build an amd64 Debian package in dist/"
 	@echo "  help     - Show this help message"
-	@echo ""
-	@echo "Files:"
-	@echo "  Sources: $(SOURCES)"
-	@echo "  Headers: $(HEADERS)"
-	@echo ""
 	@echo "Usage:"
-	@echo "  Entry mode: ./$(TARGET) entry <localport> <remote-ip> <remote-port>"
-	@echo "  Exit mode:  ./$(TARGET) exit <localport>"
+	@echo "  Entry mode: ./$(BUILD_DIR)/mptcp_proxy entry <localport> <remote-ip> <remote-port>"
+	@echo "  Exit mode:  ./$(BUILD_DIR)/mptcp_proxy exit <localport>"

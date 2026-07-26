@@ -17,15 +17,19 @@ jobs:
     - name: Install build dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y build-essential g++ make
+        sudo apt-get install -y build-essential cmake g++ make
     
     - name: Display build environment
       run: |
         echo "=== Build Environment ==="
         g++ --version
+        cmake --version
         make --version
         echo "========================"
     
+    - name: Build and run tests
+      run: make test
+
     - name: Build amd64 Debian package
       run: |
         chmod +x packaging/build-deb.sh packaging/mptcp-socks5-relay-start

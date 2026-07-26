@@ -115,3 +115,31 @@ sudo systemctl restart mptcp-socks5-relay@home-to-dc
 sudo systemctl status mptcp-socks5-relay@home-to-dc
 journalctl -u mptcp-socks5-relay@home-to-dc
 ```
+
+## Development and tests
+
+The project uses CMake, CTest, and GoogleTest with C++17. Production sources
+and their internal headers live in `src/`; tests live in `tests/`.
+
+```text
+.
+|-- src/
+|   |-- main.cpp
+|   `-- ...
+|-- tests/
+|   |-- CMakeLists.txt
+|   |-- socks5_auth_test.cpp
+|   |-- socks5_connect_test.cpp
+|   `-- support/
+|-- CMakeLists.txt
+`-- Makefile
+```
+
+Build the application or run the complete test suite:
+
+```sh
+make
+make test
+```
+
+The first test configuration downloads the pinned GoogleTest dependency.

@@ -36,7 +36,11 @@ if ! command -v dpkg-deb >/dev/null 2>&1; then
     exit 1
 fi
 
-make -C "$PROJECT_DIR" clean all
+CMAKE_BUILD_DIR="$PROJECT_DIR/build/package"
+cmake -S "$PROJECT_DIR" -B "$CMAKE_BUILD_DIR" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DBUILD_TESTING=OFF
+cmake --build "$CMAKE_BUILD_DIR" --parallel
 
 rm -rf "$PACKAGE_ROOT"
 install -d \
@@ -48,7 +52,7 @@ install -d \
     "$PACKAGE_ROOT/usr/share/doc/$PACKAGE/examples" \
     "$OUTPUT_DIR"
 
-install -m 0755 "$PROJECT_DIR/mptcp_proxy" \
+install -m 0755 "$CMAKE_BUILD_DIR/mptcp_proxy" \
     "$PACKAGE_ROOT/usr/bin/mptcp_proxy"
 install -m 0755 "$SCRIPT_DIR/mptcp-socks5-relay-start" \
     "$PACKAGE_ROOT/usr/lib/$PACKAGE/start"
