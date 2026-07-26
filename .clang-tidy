@@ -10,6 +10,7 @@ Checks: >
   modernize-use-override,
   modernize-use-using,
   performance-*,
+  -performance-avoid-endl,
   portability-*,
   readability-braces-around-statements,
   readability-container-size-empty,

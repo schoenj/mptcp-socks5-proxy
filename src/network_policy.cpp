@@ -230,13 +230,14 @@ bool TargetPolicy::resolvesDomains() const noexcept
 
 TargetSelection TargetPolicy::select(const Endpoint& target, const AddressResolver& resolver) const
 {
-    if (!enabled()) {
+    if (!blocklist_.has_value()) {
         return {{target}, ConnectionError::none};
     }
+    const NetworkList& blocklist = blocklist_.value();
 
     const auto literal = parse_literal(target.host);
     if (literal.has_value()) {
-        if (blocklist_->contains(reinterpret_cast<const sockaddr*>(&*literal))) {
+        if (blocklist.contains(reinterpret_cast<const sockaddr*>(&*literal))) {
             return {{}, ConnectionError::notAllowed};
         }
         return {{target}, ConnectionError::none};
@@ -253,7 +254,7 @@ TargetSelection TargetPolicy::select(const Endpoint& target, const AddressResolv
 
     std::vector<Endpoint> endpoints;
     for (const ResolvedAddress& address : resolved.addresses) {
-        if (blocklist_->contains(address.address())) {
+        if (blocklist.contains(address.address())) {
             continue;
         }
         const auto host = numeric_host(address.address());

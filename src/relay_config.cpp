@@ -1,6 +1,8 @@
 #include "relay_config.h"
 
+#include <charconv>
 #include <cstdlib>
+#include <system_error>
 #include <utility>
 
 namespace {
@@ -24,13 +26,10 @@ std::optional<bool> parse_boolean(const std::string& value)
 
 std::optional<int> parse_port(const std::string& value)
 {
-    try {
-        std::size_t consumed = 0;
-        const int port = std::stoi(value, &consumed);
-        if (consumed == value.size() && port >= 1 && port <= 65535) {
-            return port;
-        }
-    } catch (...) {
+    int port = 0;
+    const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), port);
+    if (error == std::errc{} && end == value.data() + value.size() && port >= 1 && port <= 65535) {
+        return port;
     }
     return std::nullopt;
 }

@@ -100,7 +100,7 @@ TEST_F(Socks5ClientTest, SendsDomainConnectionRequest)
     server.join();
 
     ASSERT_TRUE(reply.has_value());
-    EXPECT_EQ(*reply, 0x00);
+    EXPECT_EQ(reply.value_or(0xff), 0x00);
 }
 
 TEST_F(Socks5ClientTest, SendsIpv4ConnectionRequest)
@@ -116,7 +116,7 @@ TEST_F(Socks5ClientTest, SendsIpv4ConnectionRequest)
     server.join();
 
     ASSERT_TRUE(reply.has_value());
-    EXPECT_EQ(*reply, 0x00);
+    EXPECT_EQ(reply.value_or(0xff), 0x00);
 }
 
 TEST_F(Socks5ClientTest, SendsIpv6ConnectionRequest)
@@ -135,7 +135,7 @@ TEST_F(Socks5ClientTest, SendsIpv6ConnectionRequest)
     server.join();
 
     ASSERT_TRUE(reply.has_value());
-    EXPECT_EQ(*reply, 0x00);
+    EXPECT_EQ(reply.value_or(0xff), 0x00);
 }
 
 TEST_F(Socks5ClientTest, PreservesRemoteFailureCode)
@@ -150,7 +150,7 @@ TEST_F(Socks5ClientTest, PreservesRemoteFailureCode)
     server.join();
 
     ASSERT_TRUE(reply.has_value());
-    EXPECT_EQ(*reply, 0x05);
+    EXPECT_EQ(reply.value_or(0xff), 0x05);
 }
 
 TEST_F(Socks5ClientTest, ReadsDomainAddressFromResponse)
@@ -165,7 +165,7 @@ TEST_F(Socks5ClientTest, ReadsDomainAddressFromResponse)
     server.join();
 
     ASSERT_TRUE(reply.has_value());
-    EXPECT_EQ(*reply, 0x00);
+    EXPECT_EQ(reply.value_or(0xff), 0x00);
 }
 
 TEST_F(Socks5ClientTest, RejectsUnsupportedResponseAddressType)

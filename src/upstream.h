@@ -6,7 +6,7 @@
 
 #include <string>
 
-enum class UpstreamType
+enum class UpstreamType : std::uint8_t
 {
     direct,
     http,

@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     permissions:
       contents: read
@@ -19,15 +19,22 @@ jobs:
     - name: Install build dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y build-essential clang clang-format clang-tidy cmake g++ make shellcheck
+        sudo apt-get install -y build-essential ca-certificates cmake g++ make shellcheck wget
+        LLVM_VERSION="$(cat .llvm-version)"
+        wget --quiet https://apt.llvm.org/llvm.sh
+        chmod +x llvm.sh
+        sudo ./llvm.sh "$LLVM_VERSION"
+        sudo apt-get install -y "clang-format-$LLVM_VERSION" "clang-tidy-$LLVM_VERSION"
     
     - name: Display build environment
       run: |
+        LLVM_VERSION="$(cat .llvm-version)"
         echo "=== Build Environment ==="
         g++ --version
         cmake --version
-        clang-format --version
-        clang-tidy --version
+        "clang++-$LLVM_VERSION" --version
+        "clang-format-$LLVM_VERSION" --version
+        "clang-tidy-$LLVM_VERSION" --version
         make --version
         echo "========================"
     

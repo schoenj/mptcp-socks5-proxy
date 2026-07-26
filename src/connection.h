@@ -8,13 +8,13 @@
 #include <sys/socket.h>
 #include <vector>
 
-enum class Transport
+enum class Transport : std::uint8_t
 {
     tcp,
     mptcp
 };
 
-enum class ConnectionError
+enum class ConnectionError : std::uint8_t
 {
     none,
     invalidEndpoint,

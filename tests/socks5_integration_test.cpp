@@ -43,5 +43,5 @@ TEST_F(Socks5IntegrationTest, ClientAndServerCompleteHandshake)
     EXPECT_EQ(received_request.host, "example.com");
     EXPECT_EQ(received_request.port, 443);
     ASSERT_TRUE(reply.has_value());
-    EXPECT_EQ(*reply, 0x00);
+    EXPECT_EQ(reply.value_or(0xff), 0x00);
 }

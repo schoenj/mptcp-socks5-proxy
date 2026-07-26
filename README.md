@@ -176,6 +176,23 @@ fallback to a direct Internet connection.
 The project uses CMake, CTest, and GoogleTest with C++17. Production sources
 and their internal headers live in `src/`; tests live in `tests/`.
 
+The C++ language standard and the LLVM toolchain version are independent:
+the project uses C++17 and pins clang, clang-format, and clang-tidy to the
+major version stored in `.llvm-version`. Install that version once inside the
+Linux or WSL build environment:
+
+```sh
+LLVM_VERSION="$(cat .llvm-version)"
+wget -O /tmp/llvm.sh https://apt.llvm.org/llvm.sh
+chmod +x /tmp/llvm.sh
+sudo /tmp/llvm.sh "$LLVM_VERSION"
+sudo apt-get install "clang-format-$LLVM_VERSION" "clang-tidy-$LLVM_VERSION"
+```
+
+The Make targets use the versioned executable names and fail instead of
+silently selecting a different locally installed LLVM release. CI uses the
+same `.llvm-version` value on a pinned Ubuntu 24.04 runner.
+
 ```text
 .
 |-- src/

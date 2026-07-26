@@ -1,6 +1,9 @@
 # Convenience wrapper around CMake.
 
 BUILD_DIR ?= build/release
+LLVM_VERSION := $(strip $(shell cat .llvm-version))
+CLANGXX := clang++-$(LLVM_VERSION)
+CLANG_FORMAT := clang-format-$(LLVM_VERSION)
 FORMAT_SOURCES := $(wildcard src/*.cpp src/*.h tests/*.cpp tests/*.h tests/support/*.h)
 SHELL_SOURCES := packaging/build-deb.sh \
 	packaging/mptcp-socks5-relay-start \
@@ -29,13 +32,13 @@ test-sanitized:
 	ctest --test-dir build/sanitized --output-on-failure
 
 format:
-	sh tools/format.sh $(FORMAT_SOURCES)
+	CLANG_FORMAT=$(CLANG_FORMAT) sh tools/format.sh $(FORMAT_SOURCES)
 
 format-check:
-	clang-format --dry-run --Werror $(FORMAT_SOURCES)
+	$(CLANG_FORMAT) --dry-run --Werror $(FORMAT_SOURCES)
 
 lint:
-	cmake -S . -B build/lint -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DENABLE_CLANG_TIDY=ON -DENABLE_WARNINGS_AS_ERRORS=ON
+	cmake -S . -B build/lint -DCMAKE_CXX_COMPILER=$(CLANGXX) -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DENABLE_CLANG_TIDY=ON -DENABLE_WARNINGS_AS_ERRORS=ON
 	cmake --build build/lint --parallel
 	shellcheck $(SHELL_SOURCES)
 
@@ -47,6 +50,7 @@ deb:
 
 help:
 	@echo "MPTCP SOCKS5 Relay Build System"
+	@echo "LLVM toolchain: $(LLVM_VERSION)"
 	@echo ""
 	@echo "Targets:"
 	@echo "  all      - Build the release binary (default)"

@@ -2,6 +2,12 @@ cmake_minimum_required(VERSION 3.14)
 
 project(mptcp_socks5_relay LANGUAGES CXX)
 
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/.llvm-version" LLVM_TOOLCHAIN_VERSION LIMIT_COUNT 1)
+string(STRIP "${LLVM_TOOLCHAIN_VERSION}" LLVM_TOOLCHAIN_VERSION)
+if(NOT LLVM_TOOLCHAIN_VERSION MATCHES "^[0-9]+$")
+    message(FATAL_ERROR ".llvm-version must contain one LLVM major version")
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -28,7 +34,13 @@ if(ENABLE_SANITIZERS)
 endif()
 
 if(ENABLE_CLANG_TIDY)
-    find_program(CLANG_TIDY_EXECUTABLE NAMES clang-tidy REQUIRED)
+    set(
+        CLANG_TIDY_COMMAND
+        "clang-tidy-${LLVM_TOOLCHAIN_VERSION}"
+        CACHE STRING
+        "clang-tidy executable name"
+    )
+    find_program(CLANG_TIDY_EXECUTABLE NAMES "${CLANG_TIDY_COMMAND}" REQUIRED)
 endif()
 
 function(configure_project_target target)

@@ -48,7 +48,7 @@ NetworkList networkList(const std::string& value)
     auto loaded = NetworkList::load(path, error);
     unlink(path);
     EXPECT_TRUE(loaded.has_value()) << error;
-    return std::move(*loaded);
+    return loaded.value_or(NetworkList{});
 }
 
 class FakeResolver final : public AddressResolver
