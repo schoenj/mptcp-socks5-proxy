@@ -2,7 +2,7 @@
 
 BUILD_DIR ?= build/release
 
-.PHONY: all clean test install deb help
+.PHONY: all clean test test-sanitized install deb help
 
 all:
 	cmake -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
@@ -15,6 +15,11 @@ test:
 	cmake -S . -B build/test -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
 	cmake --build build/test --parallel
 	ctest --test-dir build/test --output-on-failure
+
+test-sanitized:
+	cmake -S . -B build/sanitized -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DENABLE_SANITIZERS=ON
+	cmake --build build/sanitized --parallel
+	ctest --test-dir build/sanitized --output-on-failure
 
 install: all
 	install -m 755 $(BUILD_DIR)/mptcp_proxy /usr/local/bin/
@@ -29,6 +34,7 @@ help:
 	@echo "  all      - Build the release binary (default)"
 	@echo "  clean    - Remove the build directory"
 	@echo "  test     - Build and run all tests"
+	@echo "  test-sanitized - Run tests with address/undefined sanitizers"
 	@echo "  install  - Install to /usr/local/bin (requires sudo)"
 	@echo "  deb      - Build an amd64 Debian package in dist/"
 	@echo "  help     - Show this help message"

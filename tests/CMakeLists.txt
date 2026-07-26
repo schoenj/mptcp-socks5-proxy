@@ -10,10 +10,15 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(
     relay_tests
+    common_test.cpp
+    relay_test.cpp
+    socket_test.cpp
     socket_io_test.cpp
     socks5_auth_test.cpp
     socks5_client_test.cpp
     socks5_connect_test.cpp
+    socks5_integration_test.cpp
+    socks5_reply_test.cpp
 )
 target_link_libraries(relay_tests PRIVATE relay_core GTest::gtest_main)
 target_compile_options(relay_tests PRIVATE -Wall -Wextra -Wpedantic)

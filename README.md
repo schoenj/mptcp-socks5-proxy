@@ -140,6 +140,9 @@ Build the application or run the complete test suite:
 ```sh
 make
 make test
+make test-sanitized
 ```
 
 The first test configuration downloads the pinned GoogleTest dependency.
+The sanitized test target additionally checks for memory errors and undefined
+behavior with GCC or Clang.

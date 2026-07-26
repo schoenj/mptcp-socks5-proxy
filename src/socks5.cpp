@@ -3,6 +3,7 @@
 #include "common.h"
 #include "socket_io.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <iostream>
@@ -68,6 +69,10 @@ bool read_domain(int socket, Socks5Request& request)
         std::cerr << "Failed to read SOCKS5 domain length" << std::endl;
         return false;
     }
+    if (length == 0) {
+        std::cerr << "SOCKS5 domain must not be empty" << std::endl;
+        return false;
+    }
 
     std::vector<char> domain(length);
     if (!receive_exact(socket, domain.data(), domain.size())) {
@@ -117,6 +122,15 @@ bool handle_socks5_auth(int client_fd)
         return false;
     }
 
+    if (std::find(methods.begin(), methods.end(), SOCKS5_AUTH_NONE) ==
+        methods.end()) {
+        const std::array<std::uint8_t, 2> response{{
+            SOCKS5_VERSION, SOCKS5_AUTH_NO_ACCEPTABLE_METHOD
+        }};
+        send_all(client_fd, response.data(), response.size());
+        return false;
+    }
+
     const std::array<std::uint8_t, 2> response{{
         SOCKS5_VERSION, SOCKS5_AUTH_NONE
     }};
@@ -138,6 +152,11 @@ bool handle_socks5_connect(int client_fd, Socks5Request& request)
 
     if (header[0] != SOCKS5_VERSION) {
         std::cerr << "Invalid SOCKS5 version in request" << std::endl;
+        return false;
+    }
+
+    if (header[2] != 0x00) {
+        std::cerr << "Invalid SOCKS5 reserved byte" << std::endl;
         return false;
     }
 

@@ -30,6 +30,9 @@ jobs:
     - name: Build and run tests
       run: make test
 
+    - name: Run sanitizer tests
+      run: make test-sanitized
+
     - name: Build amd64 Debian package
       run: |
         chmod +x packaging/build-deb.sh packaging/mptcp-socks5-relay-start

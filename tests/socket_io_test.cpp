@@ -52,4 +52,33 @@ TEST(SocketIoTest, SendsCompletePayload)
     EXPECT_EQ(actual, expected);
 }
 
+TEST(SocketIoTest, ReturnsFalseWhenPeerClosesBeforeCompleteRead)
+{
+    auto sockets = createSocketPair();
+    const std::array<std::uint8_t, 2> partial{{1, 2}};
+    ASSERT_EQ(send(sockets[0].get(), partial.data(), partial.size(), 0), 2);
+    ASSERT_EQ(shutdown(sockets[0].get(), SHUT_WR), 0);
+
+    std::array<std::uint8_t, 3> destination{};
+    EXPECT_FALSE(receive_exact(
+        sockets[1].get(), destination.data(), destination.size()));
+}
+
+TEST(SocketIoTest, AcceptsEmptyOperations)
+{
+    auto sockets = createSocketPair();
+
+    EXPECT_TRUE(receive_exact(sockets[0].get(), nullptr, 0));
+    EXPECT_TRUE(send_all(sockets[0].get(), nullptr, 0));
+}
+
+TEST(SocketIoTest, ReturnsFalseWithoutSignalWhenPeerIsClosed)
+{
+    auto sockets = createSocketPair();
+    sockets[1].reset();
+    const std::uint8_t byte = 0x5a;
+
+    EXPECT_FALSE(send_all(sockets[0].get(), &byte, sizeof(byte)));
+}
+
 } // namespace

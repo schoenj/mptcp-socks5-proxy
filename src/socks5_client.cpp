@@ -14,6 +14,10 @@ namespace {
 std::optional<std::vector<std::uint8_t>> encode_request(
     const Socks5Request& request)
 {
+    if (request.port < 1 || request.port > 65535) {
+        return std::nullopt;
+    }
+
     std::vector<std::uint8_t> bytes{
         SOCKS5_VERSION, SOCKS5_CMD_CONNECT, 0x00
     };

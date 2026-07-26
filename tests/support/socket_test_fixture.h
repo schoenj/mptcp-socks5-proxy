@@ -1,6 +1,8 @@
 #ifndef SOCKET_TEST_FIXTURE_H
 #define SOCKET_TEST_FIXTURE_H
 
+#include "socket.h"
+
 #include <gtest/gtest.h>
 
 #include <array>
@@ -8,45 +10,48 @@
 #include <vector>
 
 #include <sys/socket.h>
-#include <unistd.h>
 
 class SocketTestFixture : public ::testing::Test {
 protected:
     void SetUp() override
     {
-        ASSERT_EQ(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets_.data()), 0);
-    }
-
-    void TearDown() override
-    {
-        for (int socket : sockets_) {
-            if (socket >= 0) {
-                close(socket);
-            }
-        }
+        int descriptors[2]{-1, -1};
+        ASSERT_EQ(socketpair(AF_UNIX, SOCK_STREAM, 0, descriptors), 0);
+        sockets_[0].reset(descriptors[0]);
+        sockets_[1].reset(descriptors[1]);
     }
 
     void sendToServer(const std::vector<std::uint8_t>& bytes)
     {
-        sendAll(sockets_[0], bytes);
+        sendAll(sockets_[0].get(), bytes);
     }
 
     std::vector<std::uint8_t> readFromServer(std::size_t size)
     {
-        return readExact(sockets_[0], size);
+        return readExact(sockets_[0].get(), size);
     }
 
-    int serverSocket() const { return sockets_[1]; }
-    int clientSocket() const { return sockets_[0]; }
+    int serverSocket() const { return sockets_[1].get(); }
+    int clientSocket() const { return sockets_[0].get(); }
 
     void sendToClient(const std::vector<std::uint8_t>& bytes)
     {
-        sendAll(sockets_[1], bytes);
+        sendAll(sockets_[1].get(), bytes);
     }
 
     std::vector<std::uint8_t> readFromClient(std::size_t size)
     {
-        return readExact(sockets_[1], size);
+        return readExact(sockets_[1].get(), size);
+    }
+
+    void closeClientWrite()
+    {
+        ASSERT_EQ(shutdown(sockets_[0].get(), SHUT_WR), 0);
+    }
+
+    void closeServerWrite()
+    {
+        ASSERT_EQ(shutdown(sockets_[1].get(), SHUT_WR), 0);
     }
 
 private:
@@ -77,7 +82,7 @@ private:
         return bytes;
     }
 
-    std::array<int, 2> sockets_{{-1, -1}};
+    std::array<Socket, 2> sockets_;
 };
 
 #endif
