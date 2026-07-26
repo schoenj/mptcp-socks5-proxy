@@ -53,10 +53,13 @@ add_library(relay_core
     src/connection.cpp
     src/entry_mode.cpp
     src/exit_mode.cpp
+    src/network_policy.cpp
+    src/relay_config.cpp
     src/socket.cpp
     src/socket_io.cpp
     src/socks5.cpp
     src/socks5_client.cpp
+    src/upstream.cpp
 )
 
 target_include_directories(relay_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")

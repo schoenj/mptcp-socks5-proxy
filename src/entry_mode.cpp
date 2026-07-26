@@ -9,7 +9,8 @@
 #include <iostream>
 #include <utility>
 
-void handle_entry_client(int client_fd, const std::string& remote_host, int remote_port)
+void handle_entry_client(int client_fd, const std::string& remote_host, int remote_port,
+                         const TargetPolicy& targetPolicy)
 {
     Socket client(client_fd);
     std::cout << "Entry mode: Handling client connection" << std::endl;
@@ -27,6 +28,16 @@ void handle_entry_client(int client_fd, const std::string& remote_host, int remo
 
     std::cout << "SOCKS5 request: " << request.host << ":" << request.port << std::endl;
 
+    const SystemAddressResolver resolver;
+    const TargetSelection selected = targetPolicy.select({request.host, request.port}, resolver);
+    if (!selected) {
+        std::cerr << "Target rejected by entry policy: " << request.host << ":" << request.port
+                  << ": " << connection_error_name(selected.error) << std::endl;
+        send_socks5_failure(client.get(), socks5_reply_for(selected.error));
+        return;
+    }
+
+    const Endpoint forwardedTarget = selected.endpoints.front();
     ConnectResult connected = connect_to({remote_host, remote_port}, Transport::mptcp);
     if (!connected) {
         std::cerr << "Failed to connect to remote " << remote_host << ":" << remote_port << ": "
@@ -46,7 +57,7 @@ void handle_entry_client(int client_fd, const std::string& remote_host, int remo
         return;
     }
 
-    const auto reply = exit_proxy.requestConnection(request);
+    const auto reply = exit_proxy.requestConnection({forwardedTarget.host, forwardedTarget.port});
     if (!reply) {
         send_socks5_failure(client.get(), SOCKS5_REP_FAILURE);
         return;
@@ -58,8 +69,8 @@ void handle_entry_client(int client_fd, const std::string& remote_host, int remo
     }
 
     send_socks5_success(client.get());
-    std::cout << "Tunnel established: Client <-TCP-> Entry <-MPTCP-> Exit <-TCP-> " << request.host
-              << ":" << request.port << std::endl;
+    std::cout << "Tunnel established: Client <-TCP-> Entry <-MPTCP-> Exit <-TCP-> "
+              << forwardedTarget.host << ":" << forwardedTarget.port << std::endl;
     relay_data(client.get(), remote.get());
     std::cout << "Connection closed" << std::endl;
 }

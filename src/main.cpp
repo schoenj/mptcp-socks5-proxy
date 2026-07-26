@@ -1,6 +1,8 @@
 #include "common.h"
 #include "entry_mode.h"
 #include "exit_mode.h"
+#include "network_policy.h"
+#include "relay_config.h"
 #include "socket.h"
 
 #include <arpa/inet.h>
@@ -8,12 +10,14 @@
 #include <cstring>
 #include <errno.h>
 #include <iostream>
+#include <memory>
 #include <netinet/in.h>
 #include <signal.h>
 #include <sys/select.h>
 #include <sys/socket.h>
 #include <thread>
 #include <unistd.h>
+#include <utility>
 
 int main(int argc, char* argv[])
 {
@@ -64,6 +68,25 @@ int main(int argc, char* argv[])
         std::cerr << "Invalid mode: " << mode << std::endl;
         std::cerr << "Mode must be 'entry' or 'exit'" << std::endl;
         return 1;
+    }
+
+    RelayConfigResult configured = load_relay_config(mode);
+    if (!configured) {
+        std::cerr << "Invalid configuration: " << configured.error << std::endl;
+        return 78;
+    }
+    const auto config = std::make_shared<const RelayConfig>(std::move(configured.config));
+
+    if (config->targetPolicy.enabled()) {
+        std::cout << "Target blocklist enabled; domain resolution is "
+                  << (config->targetPolicy.resolvesDomains() ? "enabled" : "disabled") << std::endl;
+        if (!config->targetPolicy.resolvesDomains()) {
+            std::cout << "Warning: domain targets cannot be checked against IP networks"
+                      << std::endl;
+        }
+    }
+    if (mode == "exit") {
+        std::cout << "Outbound route: " << upstream_type_name(config->upstream.type) << std::endl;
     }
 
     // Create listening socket for dual-stack (IPv4 and IPv6)
@@ -134,9 +157,10 @@ int main(int argc, char* argv[])
             continue; // timeout
         }
 
-        struct sockaddr_in6 client_addr;
+        sockaddr_storage client_addr{};
         socklen_t client_len = sizeof(client_addr);
-        int client_fd = accept(listener.get(), (struct sockaddr*)&client_addr, &client_len);
+        int client_fd =
+            accept(listener.get(), reinterpret_cast<sockaddr*>(&client_addr), &client_len);
 
         if (client_fd < 0) {
             if (errno == EINTR) {
@@ -146,15 +170,23 @@ int main(int argc, char* argv[])
             continue;
         }
 
-        char client_ip[INET6_ADDRSTRLEN];
-        inet_ntop(AF_INET6, &client_addr.sin6_addr, client_ip, INET6_ADDRSTRLEN);
-        std::cout << "New connection from " << client_ip << std::endl;
+        const sockaddr* clientAddress = reinterpret_cast<const sockaddr*>(&client_addr);
+        const std::string clientIp = numeric_host(clientAddress).value_or("unknown");
+        std::cout << "New connection from " << clientIp << std::endl;
 
-        std::thread client_thread([client_fd, &mode, &remote_host, &remote_port]() {
+        if (mode == "exit" && config->clientAllowlist.has_value() &&
+            !config->clientAllowlist->contains(clientAddress)) {
+            std::cerr << "Rejected connection from " << clientIp << " by client allowlist"
+                      << std::endl;
+            close(client_fd);
+            continue;
+        }
+
+        std::thread client_thread([client_fd, mode, remote_host, remote_port, config]() {
             if (mode == "entry") {
-                handle_entry_client(client_fd, remote_host, remote_port);
+                handle_entry_client(client_fd, remote_host, remote_port, config->targetPolicy);
             } else {
-                handle_exit_client(client_fd);
+                handle_exit_client(client_fd, config->targetPolicy, config->upstream);
             }
         });
         client_thread.detach();

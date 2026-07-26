@@ -2,3 +2,7 @@ MODE=entry
 LOCAL_PORT=1080
 REMOTE_HOST=100.127.240.2
 REMOTE_PORT=1081
+
+# Optional. Lines may contain single IPv4/IPv6 addresses or CIDR networks.
+# TARGET_BLOCKLIST=/etc/mptcp-socks5-relay/entry-targets.blocklist
+# TARGET_BLOCKLIST_RESOLVE_DOMAINS=true

@@ -62,6 +62,8 @@ install -m 0644 "$SCRIPT_DIR/entry.conf.example" \
     "$PACKAGE_ROOT/usr/share/doc/$PACKAGE/examples/entry.conf"
 install -m 0644 "$SCRIPT_DIR/exit.conf.example" \
     "$PACKAGE_ROOT/usr/share/doc/$PACKAGE/examples/exit.conf"
+install -m 0644 "$SCRIPT_DIR/network-list.example" \
+    "$PACKAGE_ROOT/usr/share/doc/$PACKAGE/examples/network-list.conf"
 install -m 0644 "$SCRIPT_DIR/mptcp-socks5-relay@.service" \
     "$PACKAGE_ROOT/usr/lib/systemd/system/$PACKAGE@.service"
 

@@ -15,6 +15,8 @@ add_executable(
     connection_error_test.cpp
     connector_integration_test.cpp
     connector_test.cpp
+    network_policy_test.cpp
+    relay_config_test.cpp
     relay_test.cpp
     socket_test.cpp
     socket_io_test.cpp
@@ -23,6 +25,7 @@ add_executable(
     socks5_connect_test.cpp
     socks5_integration_test.cpp
     socks5_reply_test.cpp
+    upstream_test.cpp
 )
 target_link_libraries(relay_tests PRIVATE relay_core GTest::gtest_main)
 configure_project_target(relay_tests)

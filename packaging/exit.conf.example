@@ -1,2 +1,17 @@
 MODE=exit
 LOCAL_PORT=1081
+
+# Optional allowlist for clients connecting to this exit relay.
+# CLIENT_ALLOWLIST=/etc/mptcp-socks5-relay/exit-clients.allowlist
+
+# Optional target blocklist.
+# TARGET_BLOCKLIST=/etc/mptcp-socks5-relay/exit-targets.blocklist
+# TARGET_BLOCKLIST_RESOLVE_DOMAINS=true
+
+# direct, http, or socks5.
+UPSTREAM_TYPE=direct
+# UPSTREAM_HOST=127.0.0.1
+# UPSTREAM_PORT=3128
+# Optional HTTP Basic or SOCKS5 username/password authentication.
+# UPSTREAM_USERNAME=
+# UPSTREAM_PASSWORD=

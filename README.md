@@ -116,6 +116,61 @@ sudo systemctl status mptcp-socks5-relay@home-to-dc
 journalctl -u mptcp-socks5-relay@home-to-dc
 ```
 
+### Network policies
+
+Entry and exit instances can optionally reject target IP addresses and CIDR
+networks:
+
+```ini
+TARGET_BLOCKLIST=/etc/mptcp-socks5-relay/targets.blocklist
+TARGET_BLOCKLIST_RESOLVE_DOMAINS=true
+```
+
+The list accepts IPv4 and IPv6 hosts or networks, one per line. Empty lines and
+text following `#` are ignored:
+
+```text
+127.0.0.0/8
+10.0.0.0/8
+192.168.0.10
+::1
+fc00::/7
+```
+
+When `TARGET_BLOCKLIST_RESOLVE_DOMAINS=true`, domain targets are resolved
+locally and only allowed numeric results are used for the connection. When it
+is `false`, literal IP targets are still checked, but domain names are passed
+through unchanged and cannot be checked against IP networks. If no blocklist
+is configured, this option has no effect and no policy-related DNS lookup is
+performed.
+
+An exit instance can additionally restrict the clients allowed to connect:
+
+```ini
+CLIENT_ALLOWLIST=/etc/mptcp-socks5-relay/exit-clients.allowlist
+```
+
+An explicitly configured empty allowlist denies every client. IPv4-mapped IPv6
+client addresses are normalized before matching.
+
+### Exit upstream proxy
+
+Exit instances use direct TCP connections by default. They can instead route
+every target connection through an HTTP CONNECT or SOCKS5 proxy:
+
+```ini
+UPSTREAM_TYPE=http
+UPSTREAM_HOST=127.0.0.1
+UPSTREAM_PORT=3128
+# Optional HTTP Basic or SOCKS5 username/password authentication:
+UPSTREAM_USERNAME=relay
+UPSTREAM_PASSWORD=change-me
+```
+
+Valid values are `direct`, `http`, and `socks5`. An upstream connection or
+handshake failure is returned to the SOCKS5 client; there is deliberately no
+fallback to a direct Internet connection.
+
 ## Development and tests
 
 The project uses CMake, CTest, and GoogleTest with C++17. Production sources

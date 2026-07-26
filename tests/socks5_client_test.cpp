@@ -52,6 +52,40 @@ TEST_F(Socks5ClientTest, RejectsAuthenticationResponseWithInvalidVersion)
     EXPECT_FALSE(authenticated);
 }
 
+TEST_F(Socks5ClientTest, AuthenticatesWithUsernameAndPassword)
+{
+    std::thread server([&] {
+        EXPECT_EQ(readFromClient(3), (std::vector<std::uint8_t>{0x05, 0x01, 0x02}));
+        sendToClient({0x05, 0x02});
+        EXPECT_EQ(readFromClient(13),
+                  (std::vector<std::uint8_t>{0x01, 0x04, 'u', 's', 'e', 'r', 0x06, 's', 'e', 'c',
+                                             'r', 'e', 't'}));
+        sendToClient({0x01, 0x00});
+    });
+
+    Socks5Client client(clientSocket(), "user", "secret");
+    const bool authenticated = client.authenticate();
+    server.join();
+
+    EXPECT_TRUE(authenticated);
+}
+
+TEST_F(Socks5ClientTest, RejectsFailedUsernameAndPasswordAuthentication)
+{
+    std::thread server([&] {
+        readFromClient(3);
+        sendToClient({0x05, 0x02});
+        readFromClient(13);
+        sendToClient({0x01, 0x01});
+    });
+
+    Socks5Client client(clientSocket(), "user", "secret");
+    const bool authenticated = client.authenticate();
+    server.join();
+
+    EXPECT_FALSE(authenticated);
+}
+
 TEST_F(Socks5ClientTest, SendsDomainConnectionRequest)
 {
     std::thread server([&] {

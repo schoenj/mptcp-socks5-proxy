@@ -6,6 +6,7 @@
 #include <arpa/inet.h>
 #include <array>
 #include <iostream>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -69,11 +70,22 @@ bool discard_response_address(int socket, std::uint8_t address_type)
 
 } // namespace
 
-Socks5Client::Socks5Client(int socket) noexcept : socket_(socket) {}
+Socks5Client::Socks5Client(int socket, std::string username, std::string password)
+    : socket_(socket), username_(std::move(username)), password_(std::move(password))
+{}
 
 bool Socks5Client::authenticate()
 {
-    const std::array<std::uint8_t, 3> greeting{{SOCKS5_VERSION, 0x01, SOCKS5_AUTH_NONE}};
+    const bool usesCredentials = !username_.empty() || !password_.empty();
+    if (usesCredentials && (username_.empty() || password_.empty() || username_.size() > 255 ||
+                            password_.size() > 255)) {
+        std::cerr << "Invalid SOCKS5 upstream credentials" << std::endl;
+        return false;
+    }
+
+    const auto authenticationMethod = static_cast<std::uint8_t>(
+        usesCredentials ? SOCKS5_AUTH_USERNAME_PASSWORD : SOCKS5_AUTH_NONE);
+    const std::array<std::uint8_t, 3> greeting{{SOCKS5_VERSION, 0x01, authenticationMethod}};
     if (!send_all(socket_, greeting.data(), greeting.size())) {
         std::cerr << "Failed to send SOCKS5 greeting to remote" << std::endl;
         return false;
@@ -85,7 +97,26 @@ bool Socks5Client::authenticate()
         return false;
     }
 
-    return response[0] == SOCKS5_VERSION && response[1] == SOCKS5_AUTH_NONE;
+    const std::uint8_t expectedMethod =
+        usesCredentials ? SOCKS5_AUTH_USERNAME_PASSWORD : SOCKS5_AUTH_NONE;
+    if (response[0] != SOCKS5_VERSION || response[1] != expectedMethod) {
+        return false;
+    }
+    if (!usesCredentials) {
+        return true;
+    }
+
+    std::vector<std::uint8_t> authentication{0x01, static_cast<std::uint8_t>(username_.size())};
+    authentication.insert(authentication.end(), username_.begin(), username_.end());
+    authentication.push_back(static_cast<std::uint8_t>(password_.size()));
+    authentication.insert(authentication.end(), password_.begin(), password_.end());
+    if (!send_all(socket_, authentication.data(), authentication.size())) {
+        return false;
+    }
+
+    std::array<std::uint8_t, 2> authenticationResponse{};
+    return receive_exact(socket_, authenticationResponse.data(), authenticationResponse.size()) &&
+           authenticationResponse[0] == 0x01 && authenticationResponse[1] == 0x00;
 }
 
 std::optional<std::uint8_t> Socks5Client::requestConnection(const Socks5Request& request)

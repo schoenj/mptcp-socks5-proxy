@@ -4,11 +4,13 @@
 #include "connection.h"
 #include "socket.h"
 #include "socks5.h"
+#include "upstream.h"
 
 #include <iostream>
 #include <utility>
 
-void handle_exit_client(int client_fd)
+void handle_exit_client(int client_fd, const TargetPolicy& targetPolicy,
+                        const UpstreamConfig& upstream)
 {
     Socket client(client_fd);
     std::cout << "Exit mode: Handling MPTCP client connection" << std::endl;
@@ -26,7 +28,8 @@ void handle_exit_client(int client_fd)
 
     std::cout << "SOCKS5 request: " << request.host << ":" << request.port << std::endl;
 
-    ConnectResult connected = connect_to({request.host, request.port}, Transport::tcp);
+    const TargetConnector connector(targetPolicy, upstream);
+    ConnectResult connected = connector.connectTo({request.host, request.port});
     if (!connected) {
         std::cerr << "Failed to connect to target " << request.host << ":" << request.port << ": "
                   << connection_error_name(connected.error) << std::endl;
@@ -35,8 +38,8 @@ void handle_exit_client(int client_fd)
     }
 
     Socket target = std::move(connected.socket);
-    std::cout << "Connected to target via TCP: " << request.host << ":" << request.port
-              << std::endl;
+    std::cout << "Connected to target via " << upstream_type_name(upstream.type) << ": "
+              << request.host << ":" << request.port << std::endl;
     send_socks5_success(client.get());
     std::cout << "Tunnel established: Entry <-MPTCP-> Exit <-TCP-> " << request.host << ":"
               << request.port << std::endl;
