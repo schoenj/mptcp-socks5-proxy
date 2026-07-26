@@ -4,13 +4,12 @@
 #include "socket_io.h"
 
 #include <algorithm>
+#include <arpa/inet.h>
 #include <array>
 #include <cstdint>
 #include <iostream>
-#include <vector>
-
-#include <arpa/inet.h>
 #include <netinet/in.h>
+#include <vector>
 
 namespace {
 
@@ -86,11 +85,8 @@ bool read_domain(int socket, Socks5Request& request)
 
 void send_reply(int socket, std::uint8_t reply)
 {
-    const std::array<std::uint8_t, 10> response{{
-        SOCKS5_VERSION, reply, 0x00, SOCKS5_ATYP_IPV4,
-        0, 0, 0, 0,
-        0, 0
-    }};
+    const std::array<std::uint8_t, 10> response{
+        {SOCKS5_VERSION, reply, 0x00, SOCKS5_ATYP_IPV4, 0, 0, 0, 0, 0, 0}};
     send_all(socket, response.data(), response.size());
 }
 
@@ -105,8 +101,7 @@ bool handle_socks5_auth(int client_fd)
     }
 
     if (greeting[0] != SOCKS5_VERSION) {
-        std::cerr << "Invalid SOCKS5 version: "
-                  << static_cast<int>(greeting[0]) << std::endl;
+        std::cerr << "Invalid SOCKS5 version: " << static_cast<int>(greeting[0]) << std::endl;
         return false;
     }
 
@@ -122,18 +117,14 @@ bool handle_socks5_auth(int client_fd)
         return false;
     }
 
-    if (std::find(methods.begin(), methods.end(), SOCKS5_AUTH_NONE) ==
-        methods.end()) {
-        const std::array<std::uint8_t, 2> response{{
-            SOCKS5_VERSION, SOCKS5_AUTH_NO_ACCEPTABLE_METHOD
-        }};
+    if (std::find(methods.begin(), methods.end(), SOCKS5_AUTH_NONE) == methods.end()) {
+        const std::array<std::uint8_t, 2> response{
+            {SOCKS5_VERSION, SOCKS5_AUTH_NO_ACCEPTABLE_METHOD}};
         send_all(client_fd, response.data(), response.size());
         return false;
     }
 
-    const std::array<std::uint8_t, 2> response{{
-        SOCKS5_VERSION, SOCKS5_AUTH_NONE
-    }};
+    const std::array<std::uint8_t, 2> response{{SOCKS5_VERSION, SOCKS5_AUTH_NONE}};
     if (!send_all(client_fd, response.data(), response.size())) {
         std::cerr << "Failed to send SOCKS5 authentication response" << std::endl;
         return false;
@@ -161,8 +152,7 @@ bool handle_socks5_connect(int client_fd, Socks5Request& request)
     }
 
     if (header[1] != SOCKS5_CMD_CONNECT) {
-        std::cerr << "Unsupported SOCKS5 command: "
-                  << static_cast<int>(header[1]) << std::endl;
+        std::cerr << "Unsupported SOCKS5 command: " << static_cast<int>(header[1]) << std::endl;
         send_socks5_failure(client_fd, SOCKS5_REP_COMMAND_NOT_SUPPORTED);
         return false;
     }
@@ -175,10 +165,8 @@ bool handle_socks5_connect(int client_fd, Socks5Request& request)
     case SOCKS5_ATYP_IPV6:
         return read_ipv6_address(client_fd, request);
     default:
-        std::cerr << "Unsupported address type: "
-                  << static_cast<int>(header[3]) << std::endl;
-        send_socks5_failure(
-            client_fd, SOCKS5_REP_ADDRESS_TYPE_NOT_SUPPORTED);
+        std::cerr << "Unsupported address type: " << static_cast<int>(header[3]) << std::endl;
+        send_socks5_failure(client_fd, SOCKS5_REP_ADDRESS_TYPE_NOT_SUPPORTED);
         return false;
     }
 }

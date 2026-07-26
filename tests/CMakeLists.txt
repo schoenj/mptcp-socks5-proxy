@@ -21,7 +21,7 @@ add_executable(
     socks5_reply_test.cpp
 )
 target_link_libraries(relay_tests PRIVATE relay_core GTest::gtest_main)
-target_compile_options(relay_tests PRIVATE -Wall -Wextra -Wpedantic)
+configure_project_target(relay_tests)
 
 include(GoogleTest)
 gtest_discover_tests(

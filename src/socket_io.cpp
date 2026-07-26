@@ -2,7 +2,6 @@
 
 #include <cerrno>
 #include <cstdint>
-
 #include <sys/socket.h>
 
 bool receive_exact(int socket, void* buffer, std::size_t size)
@@ -11,8 +10,7 @@ bool receive_exact(int socket, void* buffer, std::size_t size)
     std::size_t received = 0;
 
     while (received < size) {
-        const auto result =
-            recv(socket, bytes + received, size - received, 0);
+        const auto result = recv(socket, bytes + received, size - received, 0);
 
         if (result == 0) {
             return false;
@@ -42,8 +40,7 @@ bool send_all(int socket, const void* buffer, std::size_t size)
 #endif
 
     while (sent < size) {
-        const auto result =
-            send(socket, bytes + sent, size - sent, send_flags);
+        const auto result = send(socket, bytes + sent, size - sent, send_flags);
 
         if (result < 0) {
             if (errno == EINTR) {

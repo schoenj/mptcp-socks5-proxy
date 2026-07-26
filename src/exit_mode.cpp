@@ -1,15 +1,18 @@
 #include "exit_mode.h"
+
 #include "common.h"
 #include "socket.h"
 #include "socks5.h"
-#include <iostream>
-#include <cstring>
-#include <unistd.h>
-#include <sys/socket.h>
-#include <netdb.h>
-#include <errno.h>
 
-void handle_exit_client(int client_fd) {
+#include <cstring>
+#include <errno.h>
+#include <iostream>
+#include <netdb.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+void handle_exit_client(int client_fd)
+{
     Socket client(client_fd);
     std::cout << "Exit mode: Handling MPTCP client connection" << std::endl;
 
@@ -23,15 +26,14 @@ void handle_exit_client(int client_fd) {
         std::cerr << "SOCKS5 connection request failed" << std::endl;
         return;
     }
-    
-    std::cout << "SOCKS5 request: " << request.host << ":"
-              << request.port << std::endl;
+
+    std::cout << "SOCKS5 request: " << request.host << ":" << request.port << std::endl;
 
     struct addrinfo hints, *result;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
-    
+
     std::string target_port_str = std::to_string(request.port);
     if (getaddrinfo(request.host.c_str(), target_port_str.c_str(), &hints, &result) != 0) {
         std::cerr << "Failed to resolve target: " << request.host << std::endl;
@@ -53,13 +55,13 @@ void handle_exit_client(int client_fd) {
         freeaddrinfo(result);
         return;
     }
-    
+
     freeaddrinfo(result);
-    std::cout << "Connected to target via TCP: " << request.host << ":"
-              << request.port << std::endl;
+    std::cout << "Connected to target via TCP: " << request.host << ":" << request.port
+              << std::endl;
     send_socks5_success(client.get());
-    std::cout << "Tunnel established: Entry <-MPTCP-> Exit <-TCP-> "
-              << request.host << ":" << request.port << std::endl;
+    std::cout << "Tunnel established: Entry <-MPTCP-> Exit <-TCP-> " << request.host << ":"
+              << request.port << std::endl;
     relay_data(client.get(), target.get());
     std::cout << "Connection closed" << std::endl;
 }

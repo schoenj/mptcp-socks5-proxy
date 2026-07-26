@@ -1,8 +1,8 @@
 #ifndef COMMON_H
 #define COMMON_H
 
-#include <string>
 #include <netinet/in.h>
+#include <string>
 
 #ifndef IPPROTO_MPTCP
 #define IPPROTO_MPTCP 262

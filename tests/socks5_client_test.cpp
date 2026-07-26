@@ -6,14 +6,14 @@
 #include <thread>
 #include <vector>
 
-class Socks5ClientTest : public SocketTestFixture {
+class Socks5ClientTest : public SocketTestFixture
+{
 };
 
 TEST_F(Socks5ClientTest, AuthenticatesWithNoAuthentication)
 {
     std::thread server([&] {
-        EXPECT_EQ(readFromClient(3),
-                  (std::vector<std::uint8_t>{0x05, 0x01, 0x00}));
+        EXPECT_EQ(readFromClient(3), (std::vector<std::uint8_t>{0x05, 0x01, 0x00}));
         sendToClient({0x05, 0x00});
     });
 
@@ -55,13 +55,9 @@ TEST_F(Socks5ClientTest, RejectsAuthenticationResponseWithInvalidVersion)
 TEST_F(Socks5ClientTest, SendsDomainConnectionRequest)
 {
     std::thread server([&] {
-        EXPECT_EQ(
-            readFromClient(18),
-            (std::vector<std::uint8_t>{
-                0x05, 0x01, 0x00, 0x03,
-                0x0b, 'e', 'x', 'a', 'm', 'p', 'l', 'e', '.', 'c', 'o', 'm',
-                0x01, 0xbb
-            }));
+        EXPECT_EQ(readFromClient(18),
+                  (std::vector<std::uint8_t>{0x05, 0x01, 0x00, 0x03, 0x0b, 'e', 'x', 'a', 'm', 'p',
+                                             'l', 'e', '.', 'c', 'o', 'm', 0x01, 0xbb}));
         sendToClient({0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0});
     });
 
@@ -76,13 +72,8 @@ TEST_F(Socks5ClientTest, SendsDomainConnectionRequest)
 TEST_F(Socks5ClientTest, SendsIpv4ConnectionRequest)
 {
     std::thread server([&] {
-        EXPECT_EQ(
-            readFromClient(10),
-            (std::vector<std::uint8_t>{
-                0x05, 0x01, 0x00, 0x01,
-                192, 0, 2, 10,
-                0x00, 0x50
-            }));
+        EXPECT_EQ(readFromClient(10),
+                  (std::vector<std::uint8_t>{0x05, 0x01, 0x00, 0x01, 192, 0, 2, 10, 0x00, 0x50}));
         sendToClient({0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0});
     });
 
@@ -97,18 +88,12 @@ TEST_F(Socks5ClientTest, SendsIpv4ConnectionRequest)
 TEST_F(Socks5ClientTest, SendsIpv6ConnectionRequest)
 {
     std::thread server([&] {
-        EXPECT_EQ(
-            readFromClient(22),
-            (std::vector<std::uint8_t>{
-                0x05, 0x01, 0x00, 0x04,
-                0x20, 0x01, 0x0d, 0xb8, 0x00, 0x00, 0x00, 0x00,
-                0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
-                0x01, 0xbb
-            }));
-        sendToClient({0x05, 0x00, 0x00, 0x04,
-                      0, 0, 0, 0, 0, 0, 0, 0,
-                      0, 0, 0, 0, 0, 0, 0, 0,
-                      0, 0});
+        EXPECT_EQ(readFromClient(22),
+                  (std::vector<std::uint8_t>{0x05, 0x01, 0x00, 0x04, 0x20, 0x01, 0x0d, 0xb8,
+                                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                             0x00, 0x00, 0x00, 0x01, 0x01, 0xbb}));
+        sendToClient(
+            {0x05, 0x00, 0x00, 0x04, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
     });
 
     Socks5Client client(clientSocket());
@@ -138,11 +123,7 @@ TEST_F(Socks5ClientTest, ReadsDomainAddressFromResponse)
 {
     std::thread server([&] {
         readFromClient(10);
-        sendToClient({
-            0x05, 0x00, 0x00, 0x03,
-            0x03, 'f', 'o', 'o',
-            0x00, 0x50
-        });
+        sendToClient({0x05, 0x00, 0x00, 0x03, 0x03, 'f', 'o', 'o', 0x00, 0x50});
     });
 
     Socks5Client client(clientSocket());
@@ -193,16 +174,13 @@ TEST_F(Socks5ClientTest, RejectsOversizedDomain)
 {
     Socks5Client client(clientSocket());
 
-    EXPECT_FALSE(
-        client.requestConnection({std::string(256, 'a'), 80}).has_value());
+    EXPECT_FALSE(client.requestConnection({std::string(256, 'a'), 80}).has_value());
 }
 
 TEST_F(Socks5ClientTest, RejectsInvalidPort)
 {
     Socks5Client client(clientSocket());
 
-    EXPECT_FALSE(
-        client.requestConnection({"example.com", 0}).has_value());
-    EXPECT_FALSE(
-        client.requestConnection({"example.com", 65536}).has_value());
+    EXPECT_FALSE(client.requestConnection({"example.com", 0}).has_value());
+    EXPECT_FALSE(client.requestConnection({"example.com", 65536}).has_value());
 }

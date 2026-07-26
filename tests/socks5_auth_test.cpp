@@ -4,7 +4,8 @@
 #include <cstdint>
 #include <vector>
 
-class Socks5AuthTest : public SocketTestFixture {
+class Socks5AuthTest : public SocketTestFixture
+{
 };
 
 TEST_F(Socks5AuthTest, AcceptsNoAuthentication)

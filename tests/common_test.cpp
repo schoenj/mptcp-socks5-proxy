@@ -1,9 +1,8 @@
 #include "common.h"
 #include "socket.h"
 
-#include <gtest/gtest.h>
-
 #include <fcntl.h>
+#include <gtest/gtest.h>
 #include <sys/socket.h>
 
 namespace {
@@ -15,10 +14,7 @@ TEST(CommonTest, CreatesReusableTcpSocket)
 
     int enabled = 0;
     socklen_t size = sizeof(enabled);
-    ASSERT_EQ(
-        getsockopt(
-            socket.get(), SOL_SOCKET, SO_REUSEADDR, &enabled, &size),
-        0);
+    ASSERT_EQ(getsockopt(socket.get(), SOL_SOCKET, SO_REUSEADDR, &enabled, &size), 0);
     EXPECT_EQ(enabled, 1);
 }
 

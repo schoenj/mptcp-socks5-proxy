@@ -1,15 +1,18 @@
 #include "entry_mode.h"
+
 #include "common.h"
 #include "socket.h"
 #include "socks5.h"
 #include "socks5_client.h"
-#include <iostream>
-#include <cstring>
-#include <sys/socket.h>
-#include <netdb.h>
-#include <errno.h>
 
-void handle_entry_client(int client_fd, const std::string& remote_host, int remote_port) {
+#include <cstring>
+#include <errno.h>
+#include <iostream>
+#include <netdb.h>
+#include <sys/socket.h>
+
+void handle_entry_client(int client_fd, const std::string& remote_host, int remote_port)
+{
     Socket client(client_fd);
     std::cout << "Entry mode: Handling client connection" << std::endl;
 
@@ -23,15 +26,14 @@ void handle_entry_client(int client_fd, const std::string& remote_host, int remo
         std::cerr << "SOCKS5 connection request failed" << std::endl;
         return;
     }
-    
-    std::cout << "SOCKS5 request: " << request.host << ":"
-              << request.port << std::endl;
+
+    std::cout << "SOCKS5 request: " << request.host << ":" << request.port << std::endl;
 
     struct addrinfo hints, *result;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
-    
+
     std::string remote_port_str = std::to_string(remote_port);
     if (getaddrinfo(remote_host.c_str(), remote_port_str.c_str(), &hints, &result) != 0) {
         std::cerr << "Failed to resolve remote host: " << remote_host << std::endl;
@@ -53,10 +55,11 @@ void handle_entry_client(int client_fd, const std::string& remote_host, int remo
         freeaddrinfo(result);
         return;
     }
-    
+
     freeaddrinfo(result);
-    
-    std::cout << "Connected to remote via MPTCP: " << remote_host << ":" << remote_port << std::endl;
+
+    std::cout << "Connected to remote via MPTCP: " << remote_host << ":" << remote_port
+              << std::endl;
     Socks5Client exit_proxy(remote.get());
     if (!exit_proxy.authenticate()) {
         std::cerr << "Remote SOCKS5 authentication failed" << std::endl;
@@ -70,15 +73,14 @@ void handle_entry_client(int client_fd, const std::string& remote_host, int remo
         return;
     }
     if (*reply != SOCKS5_REP_SUCCESS) {
-        std::cerr << "Remote SOCKS5 connection failed: "
-                  << static_cast<int>(*reply) << std::endl;
+        std::cerr << "Remote SOCKS5 connection failed: " << static_cast<int>(*reply) << std::endl;
         send_socks5_failure(client.get(), *reply);
         return;
     }
 
     send_socks5_success(client.get());
-    std::cout << "Tunnel established: Client <-TCP-> Entry <-MPTCP-> Exit <-TCP-> "
-              << request.host << ":" << request.port << std::endl;
+    std::cout << "Tunnel established: Client <-TCP-> Entry <-MPTCP-> Exit <-TCP-> " << request.host
+              << ":" << request.port << std::endl;
     relay_data(client.get(), remote.get());
     std::cout << "Connection closed" << std::endl;
 }

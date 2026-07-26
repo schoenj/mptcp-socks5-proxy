@@ -5,7 +5,8 @@
 #include <optional>
 #include <thread>
 
-class Socks5IntegrationTest : public SocketTestFixture {
+class Socks5IntegrationTest : public SocketTestFixture
+{
 };
 
 TEST_F(Socks5IntegrationTest, ClientAndServerCompleteHandshake)
@@ -20,8 +21,7 @@ TEST_F(Socks5IntegrationTest, ClientAndServerCompleteHandshake)
             return;
         }
 
-        server_received_request =
-            handle_socks5_connect(serverSocket(), received_request);
+        server_received_request = handle_socks5_connect(serverSocket(), received_request);
         if (server_received_request) {
             send_socks5_success(serverSocket());
         }

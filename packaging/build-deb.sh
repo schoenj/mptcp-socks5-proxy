@@ -3,7 +3,7 @@ set -eu
 
 ARCH="${ARCH:-amd64}"
 PACKAGE="mptcp-socks5-relay"
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 PROJECT_DIR="$(dirname -- "$SCRIPT_DIR")"
 BUILD_DIR="$PROJECT_DIR/build/deb"
 OUTPUT_DIR="$PROJECT_DIR/dist"
@@ -23,7 +23,7 @@ VERSION="${VERSION_PREFIX}${VERSION_COMMIT_COUNT}"
 PACKAGE_ROOT="$BUILD_DIR/${PACKAGE}_${VERSION}_${ARCH}"
 
 case "$VERSION" in
-    *[!0-9A-Za-z.+:~\-]*|'')
+    *[!0-9A-Za-z.+:~-]*|'')
         echo "Invalid Debian package version: $VERSION" >&2
         exit 1
         ;;

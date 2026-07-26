@@ -5,12 +5,15 @@ project(mptcp_socks5_relay LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(
     ENABLE_SANITIZERS
     "Enable AddressSanitizer and UndefinedBehaviorSanitizer"
     OFF
 )
+option(ENABLE_CLANG_TIDY "Run clang-tidy while compiling project targets" OFF)
+option(ENABLE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
 if(ENABLE_SANITIZERS)
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -23,6 +26,25 @@ if(ENABLE_SANITIZERS)
         message(FATAL_ERROR "Sanitizers are only configured for GCC and Clang")
     endif()
 endif()
+
+if(ENABLE_CLANG_TIDY)
+    find_program(CLANG_TIDY_EXECUTABLE NAMES clang-tidy REQUIRED)
+endif()
+
+function(configure_project_target target)
+    target_compile_options("${target}" PRIVATE -Wall -Wextra -Wpedantic)
+
+    if(ENABLE_WARNINGS_AS_ERRORS)
+        target_compile_options("${target}" PRIVATE -Werror)
+    endif()
+
+    if(ENABLE_CLANG_TIDY)
+        set_target_properties(
+            "${target}"
+            PROPERTIES CXX_CLANG_TIDY "${CLANG_TIDY_EXECUTABLE}"
+        )
+    endif()
+endfunction()
 
 find_package(Threads REQUIRED)
 
@@ -38,11 +60,11 @@ add_library(relay_core
 
 target_include_directories(relay_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(relay_core PUBLIC Threads::Threads)
-target_compile_options(relay_core PRIVATE -Wall -Wextra -Wpedantic)
+configure_project_target(relay_core)
 
 add_executable(mptcp_proxy src/main.cpp)
 target_link_libraries(mptcp_proxy PRIVATE relay_core)
-target_compile_options(mptcp_proxy PRIVATE -Wall -Wextra -Wpedantic)
+configure_project_target(mptcp_proxy)
 
 include(CTest)
 

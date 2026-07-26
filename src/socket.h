@@ -1,8 +1,9 @@
 #ifndef SOCKET_H
 #define SOCKET_H
 
-class Socket {
-public:
+class Socket
+{
+  public:
     explicit Socket(int descriptor = -1) noexcept;
     ~Socket();
 
@@ -18,7 +19,7 @@ public:
     int release() noexcept;
     void reset(int descriptor = -1) noexcept;
 
-private:
+  private:
     int descriptor_;
 };
 

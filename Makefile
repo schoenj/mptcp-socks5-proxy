@@ -1,8 +1,15 @@
 # Convenience wrapper around CMake.
 
 BUILD_DIR ?= build/release
+FORMAT_SOURCES := $(wildcard src/*.cpp src/*.h tests/*.cpp tests/*.h tests/support/*.h)
+SHELL_SOURCES := packaging/build-deb.sh \
+	packaging/mptcp-socks5-relay-start \
+	packaging/debian/postinst \
+	packaging/debian/postrm \
+	packaging/debian/prerm \
+	tools/format.sh
 
-.PHONY: all clean test test-sanitized install deb help
+.PHONY: all clean test test-sanitized format format-check lint install deb help
 
 all:
 	cmake -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
@@ -21,6 +28,17 @@ test-sanitized:
 	cmake --build build/sanitized --parallel
 	ctest --test-dir build/sanitized --output-on-failure
 
+format:
+	sh tools/format.sh $(FORMAT_SOURCES)
+
+format-check:
+	clang-format --dry-run --Werror $(FORMAT_SOURCES)
+
+lint:
+	cmake -S . -B build/lint -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DENABLE_CLANG_TIDY=ON -DENABLE_WARNINGS_AS_ERRORS=ON
+	cmake --build build/lint --parallel
+	shellcheck $(SHELL_SOURCES)
+
 install: all
 	install -m 755 $(BUILD_DIR)/mptcp_proxy /usr/local/bin/
 
@@ -35,6 +53,9 @@ help:
 	@echo "  clean    - Remove the build directory"
 	@echo "  test     - Build and run all tests"
 	@echo "  test-sanitized - Run tests with address/undefined sanitizers"
+	@echo "  format   - Format C++ sources with clang-format"
+	@echo "  format-check - Verify formatting without changing files"
+	@echo "  lint     - Run clang-tidy, strict compiler warnings, and ShellCheck"
 	@echo "  install  - Install to /usr/local/bin (requires sudo)"
 	@echo "  deb      - Build an amd64 Debian package in dist/"
 	@echo "  help     - Show this help message"

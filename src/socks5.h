@@ -3,7 +3,8 @@
 
 #include <string>
 
-struct Socks5Request {
+struct Socks5Request
+{
     std::string host;
     int port = 0;
 };

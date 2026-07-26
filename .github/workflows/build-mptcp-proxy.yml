@@ -1,6 +1,8 @@
 name: Build MPTCP Proxy
 
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -17,16 +19,24 @@ jobs:
     - name: Install build dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y build-essential cmake g++ make
+        sudo apt-get install -y build-essential clang clang-format clang-tidy cmake g++ make shellcheck
     
     - name: Display build environment
       run: |
         echo "=== Build Environment ==="
         g++ --version
         cmake --version
+        clang-format --version
+        clang-tidy --version
         make --version
         echo "========================"
     
+    - name: Check formatting
+      run: make format-check
+
+    - name: Run linters
+      run: make lint
+
     - name: Build and run tests
       run: make test
 

@@ -3,16 +3,14 @@
 
 #include <string>
 
-class Socks5ConnectTest : public SocketTestFixture {
+class Socks5ConnectTest : public SocketTestFixture
+{
 };
 
 TEST_F(Socks5ConnectTest, ReadsDomainConnectRequest)
 {
-    sendToServer({
-        0x05, 0x01, 0x00, 0x03,
-        0x0b, 'e', 'x', 'a', 'm', 'p', 'l', 'e', '.', 'c', 'o', 'm',
-        0x01, 0xbb
-    });
+    sendToServer({0x05, 0x01, 0x00, 0x03, 0x0b, 'e', 'x', 'a', 'm', 'p', 'l', 'e', '.', 'c', 'o',
+                  'm', 0x01, 0xbb});
 
     Socks5Request request;
 
@@ -35,11 +33,7 @@ TEST_F(Socks5ConnectTest, ReportsUnsupportedCommand)
 
 TEST_F(Socks5ConnectTest, ReadsIpv4ConnectRequest)
 {
-    sendToServer({
-        0x05, 0x01, 0x00, 0x01,
-        192, 0, 2, 10,
-        0x01, 0xbb
-    });
+    sendToServer({0x05, 0x01, 0x00, 0x01, 192, 0, 2, 10, 0x01, 0xbb});
 
     Socks5Request request;
     ASSERT_TRUE(handle_socks5_connect(serverSocket(), request));
@@ -49,12 +43,8 @@ TEST_F(Socks5ConnectTest, ReadsIpv4ConnectRequest)
 
 TEST_F(Socks5ConnectTest, ReadsIpv6ConnectRequest)
 {
-    sendToServer({
-        0x05, 0x01, 0x00, 0x04,
-        0x20, 0x01, 0x0d, 0xb8, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
-        0x1f, 0x90
-    });
+    sendToServer({0x05, 0x01, 0x00, 0x04, 0x20, 0x01, 0x0d, 0xb8, 0x00, 0x00, 0x00,
+                  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x1f, 0x90});
 
     Socks5Request request;
     ASSERT_TRUE(handle_socks5_connect(serverSocket(), request));

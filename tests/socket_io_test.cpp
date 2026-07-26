@@ -1,14 +1,12 @@
 #include "socket.h"
 #include "socket_io.h"
 
-#include <gtest/gtest.h>
-
 #include <array>
 #include <cstdint>
+#include <gtest/gtest.h>
+#include <sys/socket.h>
 #include <thread>
 #include <vector>
-
-#include <sys/socket.h>
 
 namespace {
 
@@ -39,13 +37,11 @@ TEST(SocketIoTest, ReceivesFragmentedData)
 TEST(SocketIoTest, SendsCompletePayload)
 {
     auto sockets = createSocketPair();
-    const std::vector<std::uint8_t> expected(64 * 1024, 0x5a);
+    const std::vector<std::uint8_t> expected(std::size_t{64} * 1024, 0x5a);
     std::vector<std::uint8_t> actual(expected.size());
 
-    std::thread reader([&] {
-        EXPECT_TRUE(receive_exact(
-            sockets[1].get(), actual.data(), actual.size()));
-    });
+    std::thread reader(
+        [&] { EXPECT_TRUE(receive_exact(sockets[1].get(), actual.data(), actual.size())); });
 
     EXPECT_TRUE(send_all(sockets[0].get(), expected.data(), expected.size()));
     reader.join();
@@ -60,8 +56,7 @@ TEST(SocketIoTest, ReturnsFalseWhenPeerClosesBeforeCompleteRead)
     ASSERT_EQ(shutdown(sockets[0].get(), SHUT_WR), 0);
 
     std::array<std::uint8_t, 3> destination{};
-    EXPECT_FALSE(receive_exact(
-        sockets[1].get(), destination.data(), destination.size()));
+    EXPECT_FALSE(receive_exact(sockets[1].get(), destination.data(), destination.size()));
 }
 
 TEST(SocketIoTest, AcceptsEmptyOperations)

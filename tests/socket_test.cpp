@@ -1,14 +1,12 @@
 #include "socket.h"
 
-#include <gtest/gtest.h>
-
 #include <cerrno>
-#include <type_traits>
-#include <utility>
-
 #include <fcntl.h>
+#include <gtest/gtest.h>
 #include <sys/socket.h>
+#include <type_traits>
 #include <unistd.h>
+#include <utility>
 
 namespace {
 
@@ -44,7 +42,8 @@ TEST(SocketTest, TransfersOwnershipWhenMoved)
     Socket source(descriptors[0]);
     Socket destination(std::move(source));
 
-    EXPECT_FALSE(source);
+    // Inspecting the documented moved-from state is the behavior under test.
+    EXPECT_FALSE(source); // NOLINT(bugprone-use-after-move)
     EXPECT_TRUE(destination);
     EXPECT_EQ(destination.get(), descriptors[0]);
     close(descriptors[1]);

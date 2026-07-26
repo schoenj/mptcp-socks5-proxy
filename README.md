@@ -141,8 +141,15 @@ Build the application or run the complete test suite:
 make
 make test
 make test-sanitized
+make format
+make format-check
+make lint
 ```
 
 The first test configuration downloads the pinned GoogleTest dependency.
 The sanitized test target additionally checks for memory errors and undefined
 behavior with GCC or Clang.
+
+`clang-format` provides deterministic C++ formatting. `clang-tidy`, strict
+compiler warnings, and ShellCheck provide static analysis through `make lint`.
+CI verifies both formatting and lint results for pushes and pull requests.

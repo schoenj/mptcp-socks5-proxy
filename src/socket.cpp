@@ -1,23 +1,16 @@
 #include "socket.h"
 
+#include <unistd.h>
 #include <utility>
 
-#include <unistd.h>
-
-Socket::Socket(int descriptor) noexcept
-    : descriptor_(descriptor)
-{
-}
+Socket::Socket(int descriptor) noexcept : descriptor_(descriptor) {}
 
 Socket::~Socket()
 {
     reset();
 }
 
-Socket::Socket(Socket&& other) noexcept
-    : descriptor_(other.release())
-{
-}
+Socket::Socket(Socket&& other) noexcept : descriptor_(other.release()) {}
 
 Socket& Socket::operator=(Socket&& other) noexcept
 {

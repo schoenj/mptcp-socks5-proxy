@@ -6,15 +6,15 @@
 #include <cstdint>
 #include <optional>
 
-class Socks5Client {
-public:
+class Socks5Client
+{
+  public:
     explicit Socks5Client(int socket) noexcept;
 
     bool authenticate();
-    std::optional<std::uint8_t> requestConnection(
-        const Socks5Request& request);
+    std::optional<std::uint8_t> requestConnection(const Socks5Request& request);
 
-private:
+  private:
     int socket_;
 };
 
